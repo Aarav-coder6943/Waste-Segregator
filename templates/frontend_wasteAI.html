@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Waste Segregation System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ── CSS Variables ── */
+    :root {
+      --bg:          #0a0c0f;
+      --surface:     #111318;
+      --surface2:    #181c24;
+      --border:      #232830;
+      --border-glow: #2a3040;
+      --text:        #e8eaf0;
+      --muted:       #6b7280;
+      --accent:      #4ade80;
+
+      --wet:         #22c55e;
+      --wet-dim:     #14532d;
+      --dry:         #a16207;
+      --dry-dim:     #422006;
+      --hazard:      #ef4444;
+      --hazard-dim:  #450a0a;
+      --recycle:     #3b82f6;
+      --recycle-dim: #1e3a5f;
+
+      --radius:      14px;
+      --radius-sm:   8px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 16px 60px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* ── Background grid ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(74,222,128,.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(74,222,128,.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Radial glow orb ── */
+    body::after {
+      content: '';
+      position: fixed;
+      top: -200px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 700px;
+      height: 500px;
+      background: radial-gradient(ellipse, rgba(74,222,128,.07) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Header ── */
+    header {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 52px 0 36px;
+      max-width: 720px;
+      width: 100%;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(74,222,128,.1);
+      border: 1px solid rgba(74,222,128,.25);
+      color: var(--accent);
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 22px;
+    }
+
+    .badge span { width: 6px; height: 6px; background: var(--accent); border-radius: 50%; animation: pulse 2s infinite; }
+
+    h1 {
+      font-size: clamp(2rem, 6vw, 3.4rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -.02em;
+      background: linear-gradient(135deg, #fff 30%, #6ee7a0 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .sub {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 1rem;
+      font-weight: 400;
+      line-height: 1.6;
+    }
+
+    /* ── Main card ── */
+    .card {
+      position: relative;
+      z-index: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      width: 100%;
+      max-width: 720px;
+    }
+
+    .card + .card { margin-top: 20px; }
+
+    /* ── Input area ── */
+    .input-label {
+      font-size: .8rem;
+      font-family: 'Space Mono', monospace;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .input-wrap {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    #wasteInput {
+      flex: 1;
+      min-width: 0;
+      background: var(--surface2);
+      border: 1px solid var(--border-glow);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      padding: 14px 18px;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    #wasteInput:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(74,222,128,.12);
+    }
+
+    #wasteInput::placeholder { color: #3d4450; }
+
+    .btn-analyze {
+      background: var(--accent);
+      color: #0a0c0f;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 14px 28px;
+      font-family: 'Syne', sans-serif;
+      font-size: .95rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity .2s, transform .15s, box-shadow .2s;
+      box-shadow: 0 0 20px rgba(74,222,128,.25);
+    }
+
+    .btn-analyze:hover { opacity: .88; box-shadow: 0 0 32px rgba(74,222,128,.4); }
+    .btn-analyze:active { transform: scale(.97); }
+    .btn-analyze:disabled { opacity: .45; cursor: not-allowed; }
+
+    /* ── Examples ── */
+    .examples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .example-chip {
+      font-size: .8rem;
+      font-family: 'Space Mono', monospace;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: border-color .2s, color .2s;
+    }
+
+    .example-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Loader ── */
+    .loader-wrap {
+      display: none;
+      align-items: center;
+      gap: 14px;
+      padding: 20px 0 4px;
+    }
+
+    .loader-wrap.active { display: flex; }
+
+    .spinner {
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--border-glow);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    .loader-text {
+      font-family: 'Space Mono', monospace;
+      font-size: .82rem;
+      color: var(--muted);
+    }
+
+    /* ── Result card ── */
+    #resultCard {
+      display: none;
+      animation: slideUp .4s cubic-bezier(.16,1,.3,1);
+    }
+
+    #resultCard.show { display: block; }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .category-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      flex-shrink: 0;
+    }
+
+    .category-name {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -.02em;
+    }
+
+    .source-badge {
+      margin-left: auto;
+      font-family: 'Space Mono', monospace;
+      font-size: .7rem;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-glow);
+      color: var(--muted);
+    }
+
+    /* Category color themes */
+    .cat-wet    .category-icon { background: rgba(34,197,94,.12); }
+    .cat-wet    .category-name { color: var(--wet); }
+    .cat-dry    .category-icon { background: rgba(161,98,7,.15); }
+    .cat-dry    .category-name { color: #f59e0b; }
+    .cat-hazard .category-icon { background: rgba(239,68,68,.12); }
+    .cat-hazard .category-name { color: var(--hazard); }
+    .cat-recycle .category-icon { background: rgba(59,130,246,.12); }
+    .cat-recycle .category-name { color: var(--recycle); }
+
+    /* ── Info grid ── */
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 500px) { .info-grid { grid-template-columns: 1fr; } }
+
+    .info-block {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+    }
+
+    .info-block-full { grid-column: 1 / -1; }
+
+    .info-block-label {
+      font-family: 'Space Mono', monospace;
+      font-size: .72rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .info-block-value {
+      font-size: .95rem;
+      line-height: 1.55;
+      color: var(--text);
+    }
+
+    /* Risk pill */
+    .risk-pill {
+      display: inline-block;
+      font-family: 'Space Mono', monospace;
+      font-size: .8rem;
+      font-weight: 700;
+      padding: 4px 14px;
+      border-radius: 999px;
+      letter-spacing: .05em;
+    }
+
+    .risk-Low    { background: rgba(34,197,94,.15); color: #4ade80; border: 1px solid rgba(34,197,94,.3); }
+    .risk-Medium { background: rgba(234,179,8,.12); color: #facc15; border: 1px solid rgba(234,179,8,.3); }
+    .risk-High   { background: rgba(239,68,68,.12); color: #f87171; border: 1px solid rgba(239,68,68,.3); }
+
+    /* ── Error ── */
+    .error-box {
+      display: none;
+      background: rgba(239,68,68,.08);
+      border: 1px solid rgba(239,68,68,.25);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      color: #fca5a5;
+      font-size: .9rem;
+      margin-top: 16px;
+    }
+
+    .error-box.show { display: block; }
+
+    /* ── Divider ── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 24px 0;
+    }
+
+    /* ── Footer ── */
+    footer {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      margin-top: 40px;
+      font-family: 'Space Mono', monospace;
+      font-size: .75rem;
+      color: #374151;
+      letter-spacing: .05em;
+    }
+
+    footer span { color: var(--accent); }
+
+    /* ── Animations ── */
+    @keyframes spin    { to { transform: rotate(360deg); } }
+    @keyframes pulse   { 0%,100% { opacity:1; } 50% { opacity:.4; } }
+    @keyframes slideUp {
+      from { opacity:0; transform: translateY(16px); }
+      to   { opacity:1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="badge"><span></span> AI Waste Classifier — Local LLM</div>
+    <h1>Smart Waste<br/>Segregation System</h1>
+    <p class="sub">Enter any waste item and our local AI will classify it,<br/>assess its environmental risk, and guide you on disposal.</p>
+  </header>
+
+  <!-- Input Card -->
+  <div class="card">
+    <label class="input-label" for="wasteInput">Enter Waste Item</label>
+    <div class="input-wrap">
+      <input
+        type="text"
+        id="wasteInput"
+        placeholder="e.g. banana peel, used battery, plastic bottle…"
+        autocomplete="off"
+        maxlength="200"
+      />
+      <button class="btn-analyze" id="analyzeBtn" onclick="analyzeWaste()">
+        ⚡ Analyze
+      </button>
+    </div>
+
+    <div class="examples">
+      <span class="example-chip" onclick="fillExample('banana peel')">🍌 banana peel</span>
+      <span class="example-chip" onclick="fillExample('used battery')">🔋 used battery</span>
+      <span class="example-chip" onclick="fillExample('plastic bottle')">♻️ plastic bottle</span>
+      <span class="example-chip" onclick="fillExample('broken charger')">🔌 broken charger</span>
+      <span class="example-chip" onclick="fillExample('old newspaper')">📰 old newspaper</span>
+      <span class="example-chip" onclick="fillExample('expired medicine')">💊 expired medicine</span>
+    </div>
+
+    <!-- Loader -->
+    <div class="loader-wrap" id="loader">
+      <div class="spinner"></div>
+      <span class="loader-text" id="loaderText">Consulting local AI model…</span>
+    </div>
+
+    <!-- Error -->
+    <div class="error-box" id="errorBox"></div>
+  </div>
+
+  <!-- Result Card -->
+  <div class="card" id="resultCard">
+    <div class="result-header" id="resultHeader">
+      <div class="category-icon" id="categoryIcon"></div>
+      <div>
+        <div style="font-family:'Space Mono',monospace;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px;">Classification</div>
+        <div class="category-name" id="categoryName"></div>
+      </div>
+      <div class="source-badge" id="sourceBadge"></div>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-block">
+        <div class="info-block-label">🌍 Environmental Risk</div>
+        <div class="info-block-value" id="riskValue"></div>
+      </div>
+      <div class="info-block">
+        <div class="info-block-label">🗂️ Waste Item</div>
+        <div class="info-block-value" id="itemValue" style="font-style:italic;color:var(--muted);"></div>
+      </div>
+      <div class="info-block info-block-full">
+        <div class="info-block-label">🚛 Disposal Recommendation</div>
+        <div class="info-block-value" id="disposalValue"></div>
+      </div>
+      <div class="info-block info-block-full">
+        <div class="info-block-label">💡 Why This Category?</div>
+        <div class="info-block-value" id="reasonValue"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Powered by <span>Local AI</span> using Ollama &nbsp;·&nbsp; qwen2.5:14b &nbsp;·&nbsp; Fully Offline
+  </footer>
+
+  <script>
+    const CATEGORY_META = {
+      "Wet Waste":        { emoji: "🌿", cls: "cat-wet"     },
+      "Dry Waste":        { emoji: "📦", cls: "cat-dry"     },
+      "Hazardous Waste":  { emoji: "☠️", cls: "cat-hazard"  },
+      "Recyclable Waste": { emoji: "♻️", cls: "cat-recycle" },
+    };
+
+    const LOADER_MESSAGES = [
+      "Consulting local AI model…",
+      "Analyzing waste properties…",
+      "Checking environmental impact…",
+      "Preparing classification…",
+    ];
+
+    let loaderInterval = null;
+
+    function fillExample(text) {
+      document.getElementById('wasteInput').value = text;
+      document.getElementById('wasteInput').focus();
+    }
+
+    function setLoading(on) {
+      const loader = document.getElementById('loader');
+      const btn    = document.getElementById('analyzeBtn');
+      if (on) {
+        loader.classList.add('active');
+        btn.disabled = true;
+        let i = 0;
+        document.getElementById('loaderText').textContent = LOADER_MESSAGES[0];
+        loaderInterval = setInterval(() => {
+          i = (i + 1) % LOADER_MESSAGES.length;
+          document.getElementById('loaderText').textContent = LOADER_MESSAGES[i];
+        }, 1500);
+      } else {
+        loader.classList.remove('active');
+        btn.disabled = false;
+        clearInterval(loaderInterval);
+      }
+    }
+
+    function showError(msg) {
+      const box = document.getElementById('errorBox');
+      box.textContent = '⚠️ ' + msg;
+      box.classList.add('show');
+    }
+
+    function hideError() {
+      document.getElementById('errorBox').classList.remove('show');
+    }
+
+    function showResult(data, itemText) {
+      const meta     = CATEGORY_META[data.category] || { emoji: '🗑️', cls: 'cat-dry' };
+      const header   = document.getElementById('resultHeader');
+      const card     = document.getElementById('resultCard');
+
+      // Reset category classes
+      header.className = 'result-header ' + meta.cls;
+      document.getElementById('categoryIcon').textContent = meta.emoji;
+      document.getElementById('categoryName').textContent = data.category;
+      document.getElementById('sourceBadge').textContent  =
+        data.source === 'ollama' ? '🤖 AI Model' : '📋 Rule Engine';
+
+      // Risk pill
+      const risk = data.risk || 'Low';
+      document.getElementById('riskValue').innerHTML =
+        `<span class="risk-pill risk-${risk}">${risk} Risk</span>`;
+
+      document.getElementById('itemValue').textContent   = itemText;
+      document.getElementById('disposalValue').textContent = data.disposal || '—';
+      document.getElementById('reasonValue').textContent   = data.reason   || '—';
+
+      card.classList.add('show');
+    }
+
+    async function analyzeWaste() {
+      const input = document.getElementById('wasteInput').value.trim();
+      if (!input) {
+        document.getElementById('wasteInput').focus();
+        return;
+      }
+
+      hideError();
+      document.getElementById('resultCard').classList.remove('show');
+      setLoading(true);
+
+      try {
+        const res = await fetch('/classify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ item: input })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          showError(data.error || 'An error occurred. Please try again.');
+          return;
+        }
+
+        showResult(data, input);
+      } catch (err) {
+        showError('Could not connect to the server. Make sure Flask is running on port 5000.');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // Enter key support
+    document.getElementById('wasteInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') analyzeWaste();
+    });
+  </script>
+</body>
+</html>

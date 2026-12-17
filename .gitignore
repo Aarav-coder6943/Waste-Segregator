@@ -1,0 +1,11 @@
+# Virtual environment (never commit)
+wasteAI/
+venv/
+.venv/
+
+# Python
+__pycache__/
+*.pyc
+
+# Local env
+.env
