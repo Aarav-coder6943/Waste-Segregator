@@ -1,222 +1,101 @@
-🌿 Smart Waste Segregation System
+# Waste Segregation System
 
-AI-powered waste classification using Flask + Ollama + Rule-Based Fallback Intelligence.
+A small Flask web app that sorts your garbage for you. Type an item into the browser — "banana peel", "battery", "plastic bottle" — and it tells you which bin it belongs to, how to dispose of it, and how risky it is.
 
-This project is a smart environmental assistant that classifies waste items into:
+It tries a **local Ollama LLM** first and falls back to a **keyword-based classifier** when Ollama isn't running, so it never just breaks.
 
-♻️ Recyclable Waste
-🟤 Wet Waste
-📦 Dry Waste
-☣️ Hazardous Waste
+## How it works
 
-It combines:
+```
+User input
+   │
+   ▼
+Ollama LLM (qwen2.5:14b, local)
+   │  fails / not installed
+   ▼
+Rule-based fallback classifier
+   │
+   ▼
+{ category, disposal, risk, reason, source }
+```
 
-🤖 Local LLM intelligence using Ollama
-🧠 Rule-based fallback AI
-🌐 Flask web backend
-⚡ Real-time classification API
+## Categories
 
-Basically you built a mini environmental AI agent before half the internet even figured out how to install Python 💀🔥
+| Category | Examples |
+|---|---|
+| Wet Waste | banana peel, leftovers, leaves |
+| Dry Waste | cardboard, packaging, dust |
+| Recyclable | plastic bottle, glass jar, aluminum can |
+| Hazardous | battery, paint, medicine, bleach |
 
-✨ Features
-🤖 AI-powered waste classification
-🧠 Local LLM support using Ollama
-🔄 Automatic fallback system
-🌱 Environmental disposal recommendations
-⚠️ Risk-level analysis
-🌐 Flask REST API
-⚡ Fast keyword-based backup classifier
-🛡️ Input validation & error handling
-🏠 Fully offline capable
-🛠️ Tech Stack
-Python
-Flask
-Ollama
-llama3.1
-Regex
-Requests
-JSON APIs
-📂 Project Structure
-Smart-Waste-AI/
-│
-├── templates/
-│   └── frontend_wasteAI.html
-│
-├── app.py
-└── README.md
-🚀 How It Works
+## Features
 
-The system follows a hybrid AI pipeline:
+- Hybrid pipeline: LLM first, keyword fallback — works fully offline
+- Disposal advice and risk level for every prediction
+- Flask REST API (`POST /classify`) plus a simple browser UI
+- Input validation (empty or oversized prompts are rejected)
+- Single-file backend — easy to read and hack on
 
-User Input
-    ↓
-Ollama LLM Classification
-    ↓
-If Ollama Fails
-    ↓
-Rule-Based Fallback System
-    ↓
-Waste Category + Disposal Advice + Risk Analysis
+## Tech Stack
 
-This makes the system:
+Python, Flask, [Ollama](https://ollama.com) (optional), rule-based keyword scoring
 
-Reliable
-Fast
-Offline-capable
-More fault tolerant
+## Getting Started
 
-Honestly this is lowkey production-style architecture 😭
+```bash
+pip install flask requests
+```
 
-♻️ Waste Categories
-Category	Description
-Wet Waste	Organic biodegradable waste
-Dry Waste	Non-biodegradable non-hazardous waste
-Hazardous Waste	Toxic or dangerous materials
-Recyclable Waste	Materials that can be reprocessed
-🤖 AI Classification System
+Optional — for the LLM path:
 
-The project uses:
+```bash
+ollama pull qwen2.5:14b
+```
 
-Ollama
-Alibaba Cloud
+Run it:
 
-with:
+```bash
+python backend_wasteAI.py
+```
 
-OLLAMA_MODEL = "llama3.1"
+Then open <http://127.0.0.1:5000>.
 
-The LLM receives structured prompts and returns:
+No Ollama? No problem — the app automatically uses the rule-based classifier.
 
-Waste category
-Disposal recommendation
-Risk level
-Environmental reasoning
-🧠 Prompt Engineering
+## API Example
 
-The model is forced into a strict structured format for reliable parsing.
+```bash
+curl -X POST http://127.0.0.1:5000/classify \
+  -H "Content-Type: application/json" \
+  -d '{"item": "plastic bottle"}'
+```
 
-This reduces:
-
-hallucinations
-random formatting
-inconsistent outputs
-
-Actually smart af because most beginner AI apps completely ignore this 💀
-
-⚡ Fallback Intelligence System
-
-If Ollama is unavailable:
-
-The app automatically switches to a keyword-based classifier.
-
-This ensures:
-
-Offline reliability
-Fast response times
-No total system failure
-🧮 Classification Logic
-
-Keyword scoring determines fallback categories:
-
-score(category)=∑keyword matches
-
-The category with the highest score becomes the prediction.
-
-🌐 Flask API Routes
-Home Route
-@app.route("/")
-
-Loads the frontend interface.
-
-Classification API
-@app.route("/classify", methods=["POST"])
-
-Accepts JSON input and returns:
-
-category
-disposal method
-risk level
-reasoning
-source used
-📦 Example API Response
+```json
 {
-  "category": "Wet Waste",
-  "disposal": "Compost it in a home compost bin.",
+  "category": "Recyclable Waste",
+  "disposal": "Rinse and place in the recycling bin...",
   "risk": "Low",
-  "reason": "This is biodegradable organic matter.",
+  "reason": "Plastic bottles can be recycled...",
   "source": "ollama"
 }
-⚙️ Installation
-Clone Repository
-git clone https://github.com/Aarav-coder6943/Waste-segregator.git
-cd smart-waste-ai
-Install Dependencies
-pip install flask requests
-🤖 Install Ollama
+```
 
-Download:
+## Project Structure
 
-Ollama Official Website
+```
+wasteAI_sourcecode/
+├── backend_wasteAI.py              # Flask app, Ollama client, fallback classifier
+├── templates/
+│   └── frontend_wasteAI.html       # Browser UI
+└── .gitignore
+```
 
-Then pull the model:
+The model name lives in `OLLAMA_MODEL` near the top of `backend_wasteAI.py` — swap it for whatever you have installed.
 
-ollama pull llama3.1
-▶️ Usage
+## Status
 
-Run the Flask app:
+One of my earlier experiments, kept simple on purpose. The keyword fallback is only as good as its word list, so the LLM path is much more accurate on unusual inputs.
 
-python app.py
+---
 
-Open:
-
-http://127.0.0.1:5000
-📸 Example Inputs
-Input	Output
-Banana Peel	Wet Waste
-Plastic Bottle	Recyclable Waste
-Battery	Hazardous Waste
-Cardboard Box	Dry Waste
-🧠 Input Validation
-
-The app prevents:
-
-Empty requests
-Extremely long prompts
-Invalid formatting
-
-This improves:
-
-Security
-API reliability
-LLM stability
-📈 Future Improvements
-📷 Image-based waste detection
-🧠 Vision-language AI models
-🌍 Multi-language support
-📱 Mobile application
-♻️ Recycling center integration
-☁️ Cloud deployment
-📊 Waste analytics dashboard
-🛰️ Smart city integration
-⚠️ Limitations
-Keyword fallback is less accurate than LLM classification
-Requires Ollama setup for full AI capability
-Some waste items may belong to multiple categories depending on local regulations
-💡 Inspiration
-
-Inspired by:
-
-Smart city waste systems
-Sustainable technology
-AI environmental assistants
-Offline local LLM applications
-
-Because garbage sorting manually in 2026 feels illegal at this point 😭
-
-
-🙌 Acknowledgements
-Flask
-Ollama
-Alibaba Cloud
-⭐ Support
-
-If this project made you feel like you accidentally built eco-friendly Jarvis, give the repo a star ⭐
+**About the author:** I'm Aarav, a 15-year-old developer, and this is one of my self-taught experiments. Found a bug or have an idea? Open an issue — I'd love to hear it.
