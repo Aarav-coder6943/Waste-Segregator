@@ -4,6 +4,11 @@ A small Flask web app that sorts your garbage for you. Type an item into the bro
 
 It tries a **local Ollama LLM** first and falls back to a **keyword-based classifier** when Ollama isn't running, so it never just breaks.
 
+
+## Screenshots
+
+![Smart Waste Segregation System - web dashboard](docs/screenshots/waste_segregator.png)
+
 ## How it works
 
 ```
